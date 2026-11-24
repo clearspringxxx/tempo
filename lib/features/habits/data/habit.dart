@@ -510,6 +510,14 @@ class Habit {
     return false;
   }
 
+  /// This week's (or month's) target was already met by an earlier
+  /// completion, so the habit is no longer actionable today.
+  bool isPeriodCompleteOn(DateTime date) =>
+      kind != HabitKind.negative &&
+      (interval == HabitInterval.weekly ||
+          interval == HabitInterval.monthly) &&
+      isCoveredOn(date);
+
   late final DateTime startedAt = _startedAt();
 
   DateTime _startedAt() {

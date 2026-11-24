@@ -13,11 +13,13 @@ class TodayProgress extends StatefulWidget {
     required this.done,
     required this.total,
     required this.ratio,
+    this.hasHabits = true,
   });
 
   final int done;
   final int total;
   final double ratio;
+  final bool hasHabits;
 
   @override
   State<TodayProgress> createState() => _TodayProgressState();
@@ -88,7 +90,7 @@ class _TodayProgressState extends State<TodayProgress>
     final scheme = context.colors;
     final done = widget.done;
     final total = widget.total;
-    final allDone = total > 0 && done == total;
+    final allDone = total == 0 ? widget.hasHabits : done == total;
 
     return Card(
       child: Padding(
@@ -109,7 +111,7 @@ class _TodayProgressState extends State<TodayProgress>
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    total == 0
+                    !widget.hasHabits
                         ? context.l10n.no_habits_yet
                         : allDone
                             ? context.l10n.all_done_today

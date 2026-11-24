@@ -1090,6 +1090,14 @@
   "@today_fold_hidden": {
     "placeholders": { "count": { "type": "int" } }
   },
+  "today_fold_week_done": "Done this week ({count})",
+  "@today_fold_week_done": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "today_fold_month_done": "Done this month ({count})",
+  "@today_fold_month_done": {
+    "placeholders": { "count": { "type": "int" } }
+  },
   "readable_copy": "Readable copy",
   "readable_copy_sub": "Also writes your habits as markdown files",
   "auto_sync": "Keep devices in sync",

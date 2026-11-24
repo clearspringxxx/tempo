@@ -49,6 +49,7 @@ class HabitCard extends StatelessWidget {
     final now = AppClock.now();
     final doneToday = habit.isCompletedOn(now);
     final targetMet = !habit.isPausedOn(now) && habit.targetMetOn(now);
+    final locked = habit.isPeriodCompleteOn(now);
     final settings = context.watch<SettingsController>();
     final circleCheck = settings.isCircleCheck;
     final hasCover = CoverImage.exists(habit.coverPath);
@@ -252,6 +253,7 @@ class HabitCard extends StatelessWidget {
                                 habit: habit,
                                 doneToday: doneToday,
                                 circle: circleCheck,
+                                locked: locked,
                                 onToggleToday: onToggleToday,
                               ),
                             ),
@@ -261,6 +263,7 @@ class HabitCard extends StatelessWidget {
                             habit: habit,
                             doneToday: doneToday,
                             circle: circleCheck,
+                            locked: locked,
                             onToggleToday: onToggleToday,
                           ),
                       ],
@@ -352,12 +355,14 @@ class _ActionButton extends StatelessWidget {
     required this.habit,
     required this.doneToday,
     required this.circle,
+    required this.locked,
     required this.onToggleToday,
   });
 
   final Habit habit;
   final bool doneToday;
   final bool circle;
+  final bool locked;
   final VoidCallback onToggleToday;
 
   Future<void> _handleRelapseTap(BuildContext context, bool relapsed) async {
@@ -392,7 +397,8 @@ class _ActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: _label(context),
+      enabled: !locked,
+      label: locked ? context.l10n.done_this_week : _label(context),
       child: _button(context),
     );
   }
@@ -404,9 +410,11 @@ class _ActionButton extends StatelessWidget {
           color: habit.color.shownIn(context),
           done: doneToday,
           circle: circle,
-          onTap: () {
-            onToggleToday();
-          },
+          onTap: locked
+              ? () {}
+              : () {
+                  onToggleToday();
+                },
         );
       case HabitKind.negative:
         final relapsed = !doneToday;
@@ -423,6 +431,7 @@ class _ActionButton extends StatelessWidget {
             ? (count > 0 ? 1.0 : 0.0)
             : count / habit.perDayTarget;
         Future<void> addProgress() async {
+          if (locked) return;
           final controller = context.read<HabitsController>();
           final allowed =
               await confirmUnscheduledDay(context, habit: habit, date: today);
@@ -432,7 +441,10 @@ class _ActionButton extends StatelessWidget {
 
         final progress = habit.progressFor(count);
 
-        void addCustom() => unawaited(addCustomAmount(context, habit));
+        void addCustom() {
+          if (locked) return;
+          unawaited(addCustomAmount(context, habit));
+        }
 
         switch (habit.quantKind) {
           case QuantKind.water:

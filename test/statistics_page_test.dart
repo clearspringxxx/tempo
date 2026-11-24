@@ -131,6 +131,41 @@ void main() {
     expect(label(), isNot(current));
   });
 
+  testWidgets('the year heatmap labels each month only once', (tester) async {
+    await _seedTwo(tester);
+    await pumpScreen(tester, const StatisticsPage());
+
+    final heatmap = find.byType(YearHeatmap);
+    expect(
+      find.descendant(of: heatmap, matching: find.text('Dec')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: heatmap, matching: find.text('Jan')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the heatmap only suffixes years that are not being viewed',
+      (tester) async {
+    await _seedTwo(tester);
+    await pumpScreen(tester, const StatisticsPage());
+
+    await tester.tap(find.text('Read'));
+    await tester.pumpAndSettle();
+
+    final heatmap = find.byType(YearHeatmap);
+    final yy = '${AppClock.now().year % 100}'.padLeft(2, '0');
+    expect(
+      find.descendant(of: heatmap, matching: find.text('Jan $yy')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: heatmap, matching: find.text('Jan')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('the month view works and the year view comes back',
       (tester) async {
     await _seedTwo(tester);

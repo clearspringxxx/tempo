@@ -138,6 +138,11 @@ class _YearHeatmapState extends State<YearHeatmap> {
               final prevDate = start.addDays((col - 1) * 7);
                       final isNewMonth = (rolling || _wholeHistory || colDate.year == widget.year) &&
                   (col == 0 || colDate.month != prevDate.month);
+                      // The leading column may sit in the previous month; its
+                      // label would overlap the next month's label one step
+                      // later, so only label it when it starts a month.
+                      final showsLabel =
+                          isNewMonth && (col > 0 || colDate.day == 1);
               return Padding(
                 padding: const EdgeInsets.only(right: _gap),
                 child: Column(
@@ -146,12 +151,14 @@ class _YearHeatmapState extends State<YearHeatmap> {
                     SizedBox(
                       height: 14,
                       width: _cell,
-                      child: isNewMonth
+                      child: showsLabel
                           ? OverflowBox(
                               maxWidth: 40,
                               alignment: Alignment.centerLeft,
                               child: Text(
-                                (_wholeHistory && colDate.month == 1
+                                (_wholeHistory &&
+                                        colDate.month == 1 &&
+                                        colDate.year != widget.year
                                     ? DateFormat('MMM yy', locale)
                                     : DateFormat.MMM(locale))
                                     .format(colDate),

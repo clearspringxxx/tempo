@@ -66,6 +66,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
   final Set<String> _leaving = {};
   List<Habit> _visible = const [];
   bool _peek = false;
+  bool _peekSettled = false;
   Set<String> _peeked = const {};
   final Map<String, Timer> _timers = {};
   Offset? _clickAt;
@@ -345,15 +346,18 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                   .where((h) => !h.isPausedOn(today) && h.isScheduledOn(today))
                   .toList();
               final counted = active.where((h) => !h.tracking).toList();
-              final finished = counted
+              final due = counted
+                  .where((h) => !h.isPeriodCompleteOn(today))
+                  .toList();
+              final finished = due
                   .where((h) => h.isCompletedOn(today) || h.isCoveredOn(today))
                   .toList();
               final done = finished.length;
-              final total = counted.length;
+              final total = due.length;
               final weight =
-                  counted.fold<int>(0, (sum, h) => sum + h.difficultyWeight);
+                  due.fold<int>(0, (sum, h) => sum + h.difficultyWeight);
               final ratio = weight == 0
-                  ? 0.0
+                  ? (counted.isEmpty ? 0.0 : 1.0)
                   : finished.fold<int>(0, (sum, h) => sum + h.difficultyWeight) /
                       weight;
 
@@ -383,29 +387,58 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                       .where((h) => h.name.toLowerCase().contains(needle))
                       .toList();
 
+              final settling = _reordering
+                  ? const <Habit>[]
+                  : filtered
+                      .where((h) =>
+                          !_frozen.containsKey(h.id) &&
+                          h.isPeriodCompleteOn(today))
+                      .toList();
+              final settlingIds = {for (final habit in settling) habit.id};
+              final pending = _reordering
+                  ? filtered
+                  : filtered
+                      .where((h) => !settlingIds.contains(h.id))
+                      .toList();
               final hidingDone = settings.hideDone && !_reordering;
               final shown = hidingDone
-                  ? filtered
+                  ? pending
                       .where((h) => !(_frozen[h.id] ?? h.isDoneForNow))
                       .where((h) => !h.isPausedOn(today))
                       .toList()
-                  : filtered;
+                  : pending;
               final visible = _reordering || !sortCompletedLast
                   ? shown
                   : _completedLast(shown);
               _visible = visible;
               final hidden = _reordering || !todayFiltered(settings)
                   ? const <Habit>[]
-                  : _hiddenFrom(all, visible, settings.hideTracking);
+                  : _hiddenFrom(
+                      all,
+                      [...visible, ...settling],
+                      settings.hideTracking,
+                    );
               if (hidden.isEmpty) _peek = false;
+              if (settling.isEmpty) _peekSettled = false;
               final more = _peek ? hidden : const <Habit>[];
-              _peeked = {for (final habit in more) habit.id};
+              final settlingMore = _peekSettled ? settling : const <Habit>[];
+              _peeked = {
+                for (final habit in [...more, ...settlingMore]) habit.id,
+              };
               final fold = hidden.isEmpty
                   ? null
                   : FoldHeader(
                       label: _foldLabel(hidden, today),
                       expanded: _peek,
                       onTap: () => setState(() => _peek = !_peek),
+                    );
+              final settledFold = settling.isEmpty
+                  ? null
+                  : FoldHeader(
+                      label: _settledLabel(settling),
+                      expanded: _peekSettled,
+                      onTap: () =>
+                          setState(() => _peekSettled = !_peekSettled),
                     );
               final allDone =
                   hidingDone && visible.isEmpty && filtered.isNotEmpty;
@@ -419,7 +452,12 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                         const DailyQuote(),
                         const SizedBox(height: 8),
                         if (settings.showTodayProgress)
-                          TodayProgress(done: done, total: total, ratio: ratio),
+                          TodayProgress(
+                            done: done,
+                            total: total,
+                            ratio: ratio,
+                            hasHabits: counted.isNotEmpty,
+                          ),
                         const SizedBox(height: 14),
                         _CategoryBar(
                           categories: categories,
@@ -450,6 +488,8 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                   habits: visible,
                   reordering: _reordering,
                   header: header,
+                  settledFold: settledFold,
+                  settled: settlingMore,
                   fold: fold,
                   more: more,
                   onReorder: (oldIndex, newIndex) =>
@@ -489,6 +529,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
   Future<void> _toggle(Habit habit) async {
     final controller = context.read<HabitsController>();
     final date = AppClock.now();
+    if (habit.isPeriodCompleteOn(date)) return;
     if (habit.kind == HabitKind.negative && !isRelapse(habit, date)) {
       final spent = await askRelapse(context, habit);
       if (spent == null || !mounted) return;
@@ -589,6 +630,15 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
       return context.l10n.today_fold_done(count);
     }
     return context.l10n.today_fold_hidden(count);
+  }
+
+  String _settledLabel(List<Habit> settled) {
+    final count = settled.length;
+    final monthly =
+        settled.every((habit) => habit.interval == HabitInterval.monthly);
+    return monthly
+        ? context.l10n.today_fold_month_done(count)
+        : context.l10n.today_fold_week_done(count);
   }
 
   List<String> _categoriesOf(List<Habit> habits, List<Category> order) {

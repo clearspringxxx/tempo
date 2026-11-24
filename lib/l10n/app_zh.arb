@@ -1694,6 +1694,8 @@
   "today_fold_done": "已完成（{count}）",
   "today_fold_other": "其他日期（{count}）",
   "today_fold_hidden": "已隐藏（{count}）",
+  "today_fold_week_done": "本周已完成（{count}）",
+  "today_fold_month_done": "本月已完成（{count}）",
   "auto_sync": "多设备自动同步",
   "auto_sync_sub": "每次更改后保存，并每隔几分钟检查一次文件夹",
   "sync_guide": "如何同步两台设备",
