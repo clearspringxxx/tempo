@@ -29,7 +29,7 @@ Future<void> _pumpWith(WidgetTester tester, Habit habit) async {
 void main() {
   useEmptyStore();
 
-  testWidgets('a weekday outside the schedule warns first', (tester) async {
+  testWidgets('a weekday outside the schedule stays off Today', (tester) async {
     await _pumpWith(
       tester,
       testHabit(
@@ -40,11 +40,7 @@ void main() {
       ),
     );
 
-    await _tapCheck(tester);
-    expect(find.text(_warning), findsOneWidget);
-
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
+    expect(find.text('Read'), findsNothing);
     expect(find.text(_warning), findsNothing);
   });
 

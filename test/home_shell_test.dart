@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:tempo/app/home_shell.dart';
 import 'package:tempo/core/extensions/date_extensions.dart';
 import 'package:tempo/features/habits/pages/habit_details_page.dart';
+import 'package:tempo/features/habits/pages/habits_page.dart';
 import 'package:tempo/features/habits/pages/home_page.dart';
 import 'package:tempo/features/settings/pages/settings_page.dart';
 import 'package:tempo/features/statistics/pages/statistics_page.dart';
@@ -13,7 +14,7 @@ import 'support/app_harness.dart';
 void main() {
   useEmptyStore();
 
-  testWidgets('classic holds the three tabs and the floating bar',
+  testWidgets('classic holds the tabs and the floating bar',
       (tester) async {
     await seedHabits(tester, [
       testHabit(id: 'a', name: 'Read', done: lastDays(5)),
@@ -22,6 +23,11 @@ void main() {
 
     expect(find.byType(HomePage), findsOneWidget);
     expect(find.text('Today'), findsWidgets);
+
+    await tester.tap(find.byIcon(LucideIcons.listChecks).last);
+    await tester.pumpAndSettle();
+    expect(find.byType(HabitsPage), findsOneWidget);
+    expect(find.text('Read'), findsOneWidget);
 
     await tester.tap(find.byIcon(LucideIcons.chartColumn).last);
     await tester.pumpAndSettle();

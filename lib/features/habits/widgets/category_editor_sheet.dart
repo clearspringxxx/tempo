@@ -243,28 +243,54 @@ Future<void> showCategoryOrderSheet(BuildContext context) =>
       builder: (_) => const _CategoryOrderSheet(),
     );
 
-class _CategoryOrderSheet extends StatelessWidget {
+class _CategoryOrderSheet extends StatefulWidget {
   const _CategoryOrderSheet();
 
   @override
-  Widget build(BuildContext context) {
-    final controller = context.watch<CategoriesController>();
+  State<_CategoryOrderSheet> createState() => _CategoryOrderSheetState();
+}
+
+class _CategoryOrderSheetState extends State<_CategoryOrderSheet> {
+  List<Category> _categories = const [];
+  List<Category> _rest = const [];
+  bool _ready = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_ready) return;
+    final controller = context.read<CategoriesController>();
     final used = {
-      for (final habit in context.watch<HabitsController>().habits)
+      for (final habit in context.read<HabitsController>().habits)
         if (habit.category.isNotEmpty) habit.category,
     };
     final all = controller.categories;
-    final categories = [
+    _categories = [
       for (final category in all)
         if (used.contains(category.name) ||
             !CategoriesController.isSeed(category))
           category,
     ];
-    final rest = [
+    _rest = [
       for (final category in all)
-        if (!categories.contains(category)) category,
+        if (!_categories.contains(category)) category,
     ];
-    if (categories.isEmpty) {
+    _ready = true;
+  }
+
+  void _move(int from, int to) {
+    setState(() {
+      final moved = _categories.removeAt(from);
+      _categories.insert(to > from ? to - 1 : to, moved);
+    });
+    context
+        .read<CategoriesController>()
+        .reorder([..._categories, ..._rest]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_categories.isEmpty) {
       return SafeArea(
         top: false,
         child: Padding(
@@ -297,17 +323,16 @@ class _CategoryOrderSheet extends StatelessWidget {
             Flexible(
               child: ReorderableListView(
                 shrinkWrap: true,
+                primary: false,
                 buildDefaultDragHandles: false,
-                onReorder: (from, to) {
-                  final ordered = [...categories];
-                  ordered.insert(
-                    to > from ? to - 1 : to,
-                    ordered.removeAt(from),
-                  );
-                  controller.reorder([...ordered, ...rest]);
-                },
+                proxyDecorator: (child, index, animation) => Material(
+                  color: context.colors.surface,
+                  elevation: 0,
+                  child: child,
+                ),
+                onReorder: _move,
                 children: [
-                  for (final (index, category) in categories.indexed)
+                  for (final (index, category) in _categories.indexed)
                     ListTile(
                       key: ValueKey(category.id),
                       contentPadding: EdgeInsets.zero,

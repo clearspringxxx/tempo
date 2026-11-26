@@ -975,6 +975,52 @@
   "day_timeline_anytime": "Anytime",
   "day_timeline_empty": "Nothing planned for this day",
   "day_timeline_empty_sub": "Give a habit a time of day and it will show up here.",
+  "start_date": "Start date",
+  "start_date_desc": "Plans and statistics begin on this day.",
+  "start_date_not_yet": "Not started",
+  "start_date_days_left": "{count} days to go",
+  "@start_date_days_left": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "start_date_begins": "Plans begin on {date}",
+  "@start_date_begins": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "start_date_wipe_title": "Delete earlier check-ins?",
+  "start_date_wipe_body": "The {count} check-ins before this day will be deleted. This cannot be undone.",
+  "@start_date_wipe_body": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "start_date_wipe_confirm": "Delete",
+  "start_date_wiped": "Deleted {count} check-ins",
+  "@start_date_wiped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "start_date_saved": "Start date updated",
+  "habits_tab": "Habits",
+  "habits_empty": "No habits yet",
+  "habits_empty_sub": "Add, organize and manage every habit here.",
+  "compact_cards": "Compact cards",
+  "compact_cards_sub": "Use shorter habit cards on Today.",
+  "today_empty": "Nothing planned today",
+  "today_empty_sub": "Check every habit on the Habits tab, or adjust their schedule.",
+  "uncategorized": "Uncategorized",
   "day_timeline_empty_todos": "Give a to-do this date and it will show up here.",
   "clear": "Clear",
   "focus_stats": "Focus stats",

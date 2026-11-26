@@ -767,6 +767,52 @@
   "day_timeline_anytime": "任意时间",
   "day_timeline_empty": "这天没有安排任何计划",
   "day_timeline_empty_sub": "给习惯设定一个时间，它就会出现在这里。",
+  "start_date": "开始日期",
+  "start_date_desc": "计划与统计从这天开始计算。",
+  "start_date_not_yet": "未开始",
+  "start_date_days_left": "还有 {count} 天",
+  "@start_date_days_left": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "start_date_begins": "计划从 {date} 开始",
+  "@start_date_begins": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "start_date_wipe_title": "删除更早的打卡记录？",
+  "start_date_wipe_body": "开始日期之前的 {count} 条打卡会被删除，且无法撤销。",
+  "@start_date_wipe_body": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "start_date_wipe_confirm": "删除",
+  "start_date_wiped": "已删除 {count} 条记录",
+  "@start_date_wiped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "start_date_saved": "开始日期已更新",
+  "habits_tab": "习惯",
+  "habits_empty": "还没有习惯",
+  "habits_empty_sub": "在这里新增、整理和管理你的全部习惯。",
+  "compact_cards": "紧凑卡片",
+  "compact_cards_sub": "今天页的习惯卡片使用更矮的样式。",
+  "today_empty": "今天没有安排",
+  "today_empty_sub": "去「习惯」页查看全部习惯，或调整它们的计划。",
+  "uncategorized": "未分类",
   "clear": "清除",
   "focus_stats": "专注统计",
   "focus_average": "平均时长",

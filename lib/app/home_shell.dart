@@ -19,6 +19,7 @@ import 'package:tempo/core/widgets/glass.dart';
 import 'package:tempo/features/habits/data/habit.dart';
 import 'package:tempo/features/habits/pages/day_timeline_page.dart';
 import 'package:tempo/features/habits/pages/habit_details_page.dart';
+import 'package:tempo/features/habits/pages/habits_page.dart';
 import 'package:tempo/features/habits/pages/home_page.dart';
 import 'package:tempo/features/habits/state/habits_controller.dart';
 import 'package:tempo/features/habits/widgets/today_intro.dart';
@@ -40,7 +41,7 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-enum _Tab { today, plan, stats, settings }
+enum _Tab { today, plan, habits, stats, settings }
 
 final _paneTab = ValueNotifier(_Tab.today);
 
@@ -248,6 +249,7 @@ class _HomeShellState extends State<HomeShell>
     final tabs = [
       _Tab.today,
       _Tab.plan,
+      _Tab.habits,
       _Tab.stats,
       _Tab.settings,
     ];
@@ -343,6 +345,7 @@ class _HomeShellState extends State<HomeShell>
 Widget _pageOf(_Tab tab) => switch (tab) {
       _Tab.today => const HomePage(),
       _Tab.plan => const DayTimelinePage(),
+      _Tab.habits => const HabitsPage(),
       _Tab.stats => const StatisticsPage(),
       _Tab.settings => const SettingsPage(),
     };
@@ -350,6 +353,7 @@ Widget _pageOf(_Tab tab) => switch (tab) {
 IconData _iconOf(_Tab tab) => switch (tab) {
       _Tab.today => LucideIcons.house,
       _Tab.plan => LucideIcons.calendarClock,
+      _Tab.habits => LucideIcons.listChecks,
       _Tab.stats => LucideIcons.chartColumn,
       _Tab.settings => LucideIcons.settings,
     };
@@ -357,6 +361,7 @@ IconData _iconOf(_Tab tab) => switch (tab) {
 String _labelOf(BuildContext context, _Tab tab) => switch (tab) {
       _Tab.today => context.l10n.today,
       _Tab.plan => context.l10n.plan_tab,
+      _Tab.habits => context.l10n.habits_tab,
       _Tab.stats => context.l10n.stats,
       _Tab.settings => context.l10n.settings,
     };

@@ -6,6 +6,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:tempo/core/database/data_location.dart';
+import 'package:tempo/core/extensions/date_extensions.dart';
 import 'package:tempo/core/utils/app_dirs.dart';
 import 'package:tempo/features/habits/data/category.dart';
 import 'package:tempo/features/habits/data/habit.dart';
@@ -331,6 +332,23 @@ class LocalStore {
         DateTime.now().millisecondsSinceEpoch,
       );
     }
+  }
+
+  /// Drops every check-in older than [floor] and reports how many went away.
+  static Future<int> dropBefore(Iterable<Habit> habits, DateTime floor) async {
+    final limit = floor.atMidnight.epochDay;
+    var dropped = 0;
+    for (final habit in habits) {
+      final kept = Map.of(habit.completions)
+        ..removeWhere((key, _) {
+          final gone = dayKeyEpoch(key) < limit;
+          if (gone) dropped++;
+          return gone;
+        });
+      if (kept.length == habit.completions.length) continue;
+      await writeHabit(habit.copyWith(completions: kept));
+    }
+    return dropped;
   }
 
   static Future<void> wipeContent() async {

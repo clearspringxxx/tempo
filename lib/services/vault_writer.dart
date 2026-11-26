@@ -187,14 +187,11 @@ the markdown here does not change anything in the app.
       }
     }
 
-    if (habit.vacations.isNotEmpty) {
+    if (habit.restDays.isNotEmpty) {
       out.writeln();
-      out.writeln('## Breaks');
+      out.writeln('## Rest days');
       out.writeln();
-      for (final vacation in habit.vacations) {
-        final end = vacation.end == null ? 'ongoing' : _day(vacation.end!);
-        out.writeln('- ${_day(vacation.start)} to $end');
-      }
+      out.writeln('- ${habit.restDays.join(', ')}');
     }
 
     out.writeln();

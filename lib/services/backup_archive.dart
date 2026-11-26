@@ -34,6 +34,7 @@ const backupSettingKeys = {
   'readableCopy',
   'showTodayProgress',
   'sortCompletedLast',
+  'startDate',
   'swipeCards',
   'themeMode',
   'todayOnly',

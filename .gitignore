@@ -11,6 +11,15 @@
 .svn/
 .swiftpm/
 migrate_working_dir/
+Thumbs.db
+desktop.ini
+
+# Built packages (build/ already covers the Flutter output)
+*.apk
+*.aab
+
+# Local agent / editor scratch
+.claude/
 
 # IntelliJ related
 *.iml

@@ -9,7 +9,6 @@ import 'package:tempo/features/habits/data/completion.dart';
 import 'package:tempo/features/habits/data/quant_progress.dart';
 import 'package:tempo/features/habits/data/reminder.dart';
 import 'package:tempo/features/habits/data/substep.dart';
-import 'package:tempo/features/habits/data/vacation.dart';
 
 enum HabitInterval { daily, weekly, monthly, weekdays, everyXDays }
 
@@ -90,7 +89,6 @@ class Habit {
     this.durationMinutes = 0,
     this.moreTimes = const [],
     this.substeps = const [],
-    this.vacations = const [],
     this.restDays = const [],
     this.missReasons = const {},
     this.pastGoals = const {},
@@ -131,6 +129,8 @@ class Habit {
   final List<Reminder> reminders;
 
   bool isScheduledOn(DateTime date) {
+    final floor = startFloor?.atMidnight;
+    if (floor != null && date.atMidnight.isBefore(floor)) return false;
     switch (interval) {
       case HabitInterval.weekdays:
         return scheduleWeekdays.contains(date.weekday);
@@ -303,6 +303,10 @@ class Habit {
   static bool weighDifficulty = false;
   static int weekStart = DateTime.monday;
   static bool secondChances = false;
+
+  /// The day every habit's history begins. Nothing before it counts: no plan
+  /// entry, no check-in, no statistic. Null keeps the per-habit behaviour.
+  static DateTime? startFloor;
   static const chanceEvery = 30;
   static const chanceCap = 3;
 
@@ -338,8 +342,6 @@ class Habit {
       isTimeAmount ? formatMinutes(value) : formatAmount(value);
 
   final List<Substep> substeps;
-
-  final List<VacationPeriod> vacations;
 
   final List<int> restDays;
 
@@ -398,15 +400,9 @@ class Habit {
           weeklyDays.isEmpty ||
           weeklyDays.contains(weekday));
 
-  bool isPausedOn(DateTime date) =>
-      isRestDay(date) || vacations.any((v) => v.contains(date));
+  bool isPausedOn(DateTime date) => isRestDay(date);
 
   bool isOffDay(DateTime date) => !isScheduledOn(date) || isPausedOn(date);
-
-  bool get isOnVacation => vacations.any((v) => v.isOngoing);
-
-  bool isVacationOn(DateTime date) =>
-      isNeutralOn(date) && vacations.any((v) => v.contains(date));
 
   bool isNeutralOn(DateTime date) =>
       !date.atMidnight.isBefore(startedAt) &&
@@ -527,6 +523,8 @@ class Habit {
       final day = dayKeyEpoch(key);
       if (day < first) first = day;
     }
+    final floor = startFloor?.atMidnight.epochDay;
+    if (floor != null && floor > first) first = floor;
     return first == created.epochDay ? created : epochDayDate(first);
   }
 
@@ -535,6 +533,8 @@ class Habit {
     final negative = kind == HabitKind.negative;
     if (entry == null && !negative) return false;
     final day = date.atMidnight;
+    final floor = startFloor?.atMidnight;
+    if (floor != null && day.isBefore(floor)) return false;
     if (negative) {
       if (day.isAfter(AppClock.today())) return false;
       return day.isBefore(startedAt) ? false : entry == null;
@@ -637,6 +637,7 @@ class Habit {
   double _totalDone() {
     var total = 0.0;
     for (final entry in completions.values) {
+      if (parseDayKey(entry.date).isBefore(startedAt)) continue;
       if (kind == HabitKind.quantitative) {
         total += entry.count;
       } else if (isDoneEntry(entry)) {
@@ -652,6 +653,7 @@ class Habit {
     if (kind != HabitKind.negative) return 0;
     var total = 0.0;
     for (final entry in completions.values) {
+      if (parseDayKey(entry.date).isBefore(startedAt)) continue;
       total += entry.spent;
     }
     return total;
@@ -660,7 +662,10 @@ class Habit {
   late final int totalCompletions = _totalCompletions();
 
   int _totalCompletions() {
-    return completions.values.where(isDoneEntry).length;
+    return completions.values
+        .where((entry) =>
+            !parseDayKey(entry.date).isBefore(startedAt) && isDoneEntry(entry))
+        .length;
   }
 
   bool get isDoneForNow {
@@ -1007,15 +1012,11 @@ class Habit {
     for (final entry in completions.entries) {
       marked[dayKeyEpoch(entry.key)] = negative || isDoneEntry(entry.value);
     }
-    final breaks = [
-      for (final vacation in vacations)
-        (vacation.start.epochDay, (vacation.end ?? today).epochDay),
-    ];
     var best = 0;
     var run = 0;
     for (var day = startedAt.epochDay; day <= today.epochDay; day++) {
       final mark = marked[day];
-      if (mark == null && _pausedOn(day, breaks)) continue;
+      if (mark == null && _pausedOn(day)) continue;
       if (negative ? mark == null : mark == true) {
         run++;
         if (run > best) best = run;
@@ -1026,13 +1027,7 @@ class Habit {
     return best;
   }
 
-  bool _pausedOn(int epochDay, List<(int, int)> breaks) {
-    if (restDays.contains((epochDay + 3) % 7 + 1)) return true;
-    for (final (from, to) in breaks) {
-      if (epochDay >= from && epochDay <= to) return true;
-    }
-    return false;
-  }
+  bool _pausedOn(int epochDay) => restDays.contains((epochDay + 3) % 7 + 1);
 
   int _longestStreak() {
     if (_chances case final chances?) return chances.best;
@@ -1141,7 +1136,6 @@ class Habit {
     int? durationMinutes,
     List<(int, int)>? moreTimes,
     List<Substep>? substeps,
-    List<VacationPeriod>? vacations,
     List<int>? restDays,
     Map<String, String>? missReasons,
     Map<String, double>? pastGoals,
@@ -1200,7 +1194,6 @@ class Habit {
       durationMinutes: durationMinutes ?? this.durationMinutes,
       moreTimes: moreTimes ?? this.moreTimes,
       substeps: substeps ?? this.substeps,
-      vacations: vacations ?? this.vacations,
       restDays: restDays ?? this.restDays,
       missReasons: missReasons ?? this.missReasons,
       pastGoals: pastGoals ?? this.pastGoals,
@@ -1274,7 +1267,6 @@ class Habit {
         if (moreTimes.isNotEmpty)
           'moreTimes': [for (final (start, minutes) in moreTimes) [start, minutes]],
         'substeps': substeps.map((s) => s.toMap()).toList(),
-        'vacations': vacations.map((v) => v.toMap()).toList(),
         'restDays': restDays,
         if (missReasons.isNotEmpty) 'missReasons': missReasons,
         if (pastGoals.isNotEmpty) 'pastGoals': pastGoals,
@@ -1365,12 +1357,6 @@ class Habit {
             ? const []
             : (map['substeps'] as List)
                 .map((s) => Substep.fromMap(Map<String, dynamic>.from(s as Map)))
-                .toList(),
-        vacations: map['vacations'] == null
-            ? const []
-            : (map['vacations'] as List)
-                .map((v) =>
-                    VacationPeriod.fromMap(Map<String, dynamic>.from(v as Map)))
                 .toList(),
         restDays:
             (map['restDays'] as List?)?.map((e) => e as int).toList() ?? const [],

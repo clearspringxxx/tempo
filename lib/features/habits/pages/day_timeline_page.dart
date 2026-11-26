@@ -193,6 +193,7 @@ class _DayTimelinePageState extends State<DayTimelinePage> {
 
     final style = context.watch<SettingsController>();
     final pushed = ModalRoute.of(context)?.canPop ?? false;
+    final started = !_day.atMidnight.isBefore(style.startDate.atMidnight);
 
     return _page = Scaffold(
       appBar: AppBar(
@@ -244,7 +245,15 @@ class _DayTimelinePageState extends State<DayTimelinePage> {
                   },
                   child: Stack(
                     children: [
-                plan.isEmpty
+                !started
+                    ? AppEmptyState(
+                        icon: LucideIcons.calendarClock,
+                        title: context.l10n.start_date_begins(
+                          DateFormat.yMMMd(locale).format(style.startDate),
+                        ),
+                        message: context.l10n.start_date_desc,
+                      )
+                    : plan.isEmpty
                     ? AppEmptyState(
                         icon: LucideIcons.calendarClock,
                         title: context.l10n.day_timeline_empty,

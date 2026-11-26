@@ -5,11 +5,9 @@ import 'package:tempo/features/habits/data/completion.dart';
 import 'package:tempo/features/habits/data/completion_ops.dart';
 import 'package:tempo/features/habits/data/habit.dart';
 import 'package:tempo/features/habits/data/substep.dart';
-import 'package:tempo/features/habits/data/vacation.dart';
 
 Habit _base({
   List<Substep> substeps = const [],
-  List<VacationPeriod> vacations = const [],
   Map<String, Completion> completions = const {},
   HabitKind kind = HabitKind.positive,
   DateTime? createdAt,
@@ -21,7 +19,6 @@ Habit _base({
       order: 0,
       kind: kind,
       substeps: substeps,
-      vacations: vacations,
       completions: completions,
       createdAt: createdAt ?? DateTime.now().subtract(const Duration(days: 30)),
     );
@@ -116,79 +113,6 @@ void main() {
     expect(weekly().currentStreak, 1);
   });
 
-  group('vacation', () {
-    Map<String, Completion> completed(List<DateTime> days) => {
-          for (final d in days)
-            d.dayKey: Completion(date: d.dayKey, hour: 8),
-        };
-
-    test('paused days do not break the daily streak', () {
-      final done = [today, today.subtract(const Duration(days: 4))];
-      final vac = VacationPeriod(
-        start: today.subtract(const Duration(days: 3)),
-        end: today.subtract(const Duration(days: 1)),
-      );
-      final habit = _base(completions: completed(done), vacations: [vac]);
-      expect(habit.currentStreak, 2);
-    });
-
-    test('without vacation the same gap breaks the streak', () {
-      final done = [today, today.subtract(const Duration(days: 4))];
-      final habit = _base(completions: completed(done));
-      expect(habit.currentStreak, 1);
-    });
-
-    test('isPausedOn / isNeutralOn respect logged days', () {
-      final vac = VacationPeriod(
-        start: today.subtract(const Duration(days: 3)),
-        end: today.subtract(const Duration(days: 1)),
-      );
-      final loggedDay = today.subtract(const Duration(days: 2));
-      final habit =
-          _base(completions: completed([loggedDay]), vacations: [vac]);
-      expect(habit.isPausedOn(loggedDay), isTrue);
-      expect(habit.isNeutralOn(loggedDay), isFalse);
-      expect(
-        habit.isNeutralOn(today.subtract(const Duration(days: 3))),
-        isTrue,
-      );
-    });
-
-    test('a pause from before the habit existed is not a neutral day', () {
-      final vac = VacationPeriod(
-        start: today.subtract(const Duration(days: 400)),
-        end: today.subtract(const Duration(days: 390)),
-      );
-      final habit = _base(vacations: [vac]);
-      expect(habit.isPausedOn(today.subtract(const Duration(days: 395))), isTrue);
-      expect(
-        habit.isNeutralOn(today.subtract(const Duration(days: 395))),
-        isFalse,
-      );
-    });
-
-    test('open period pauses through today', () {
-      final vac = VacationPeriod(start: today.subtract(const Duration(days: 2)));
-      final habit = _base(vacations: [vac]);
-      expect(habit.isOnVacation, isTrue);
-      expect(habit.isPausedOn(today), isTrue);
-      expect(
-        habit.isPausedOn(today.add(const Duration(days: 1))),
-        isFalse,
-      );
-    });
-
-    test('vacation round-trips through serialization', () {
-      final vac = VacationPeriod(
-        start: today.subtract(const Duration(days: 3)),
-        end: today.subtract(const Duration(days: 1)),
-      );
-      final habit = _base(vacations: [vac]);
-      final restored = Habit.fromJson(habit.toJson());
-      expect(restored.vacations.length, 1);
-      expect(restored.isOnVacation, isFalse);
-    });
-  });
 
   group('back-filling past days', () {
     test('a day logged before createdAt still counts as completed', () {

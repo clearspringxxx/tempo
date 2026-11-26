@@ -5,6 +5,7 @@ import 'package:tempo/features/habits/data/habit.dart';
 import 'package:tempo/features/habits/pages/day_timeline_page.dart';
 import 'package:tempo/features/habits/pages/habit_details_page.dart';
 import 'package:tempo/features/habits/pages/habit_form_page.dart';
+import 'package:tempo/features/habits/pages/habits_page.dart';
 import 'package:tempo/features/habits/pages/home_page.dart';
 import 'package:tempo/features/settings/pages/settings_page.dart';
 import 'package:tempo/features/statistics/pages/statistics_page.dart';
@@ -43,6 +44,7 @@ void main() {
     'form': const HabitFormPage(),
     'details': const HabitDetailsPage(habitId: 'a'),
     'timeline': const DayTimelinePage(),
+    'habits': const HabitsPage(),
   };
 
   for (final entry in screens.entries) {

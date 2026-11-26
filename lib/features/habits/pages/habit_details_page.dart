@@ -33,7 +33,7 @@ import 'package:tempo/features/habits/widgets/saved_money.dart';
 import 'package:tempo/features/habits/widgets/second_chances.dart';
 import 'package:tempo/features/habits/widgets/streak_summary.dart';
 import 'package:tempo/features/habits/widgets/unscheduled_day_dialog.dart';
-import 'package:tempo/features/habits/widgets/vacation_sheet.dart';
+import 'package:tempo/features/habits/widgets/rest_days_sheet.dart';
 import 'package:tempo/features/settings/state/settings_controller.dart';
 import 'package:tempo/core/extensions/color_extensions.dart';
 
@@ -243,7 +243,7 @@ class _HabitDetailsPageState extends State<HabitDetailsPage> {
                 CheckHistoryTile(habit: habit),
                 const SizedBox(height: 12),
                 MissReasonsTile(habit: habit),
-                _VacationTile(habit: habit),
+                _RestDaysTile(habit: habit),
               ],
             ),
           )),
@@ -343,22 +343,22 @@ class _ActivityView extends StatelessWidget {
   }
 }
 
-class _VacationTile extends StatelessWidget {
-  const _VacationTile({required this.habit});
+class _RestDaysTile extends StatelessWidget {
+  const _RestDaysTile({required this.habit});
 
   final Habit habit;
 
   @override
   Widget build(BuildContext context) {
     final color = context.tokens.info;
-    final summary = vacationSummary(context, habit);
+    final summary = restDaysSummary(context, habit);
 
     return Card(
       child: ListTile(
-        onTap: () => showVacationSheet(context, habit: habit),
-        leading: Icon(LucideIcons.palmtree, size: 22, color: color),
+        onTap: () => showRestDaysSheet(context, habit: habit),
+        leading: Icon(LucideIcons.armchair, size: 22, color: color),
         title: Text(
-          context.l10n.vacation_mode,
+          context.l10n.rest_days,
           style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w700,
@@ -373,7 +373,9 @@ class _VacationTile extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: habit.isOnVacation ? color : context.tokens.muted,
+                color: habit.restDays.isEmpty
+                    ? context.tokens.muted
+                    : color,
               ),
             ),
             const SizedBox(width: 4),

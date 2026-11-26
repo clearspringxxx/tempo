@@ -10,7 +10,6 @@ import 'package:tempo/features/habits/state/habits_controller.dart';
 import 'package:tempo/features/settings/state/settings_controller.dart';
 
 bool todayFiltered(SettingsController settings) =>
-    settings.todayOnly ||
     settings.hideDone ||
     settings.hideTracking ||
     settings.hideClean;
@@ -88,14 +87,6 @@ class _TodayFilterSheetState extends State<_TodayFilterSheet> {
               ),
               const SizedBox(height: 18),
             ],
-            _FilterRow(
-              icon: LucideIcons.calendarCheck,
-              title: context.l10n.today_only,
-              subtitle: context.l10n.today_only_sub,
-              value: settings.todayOnly,
-              onChanged: settings.setTodayOnly,
-            ),
-            const SizedBox(height: 18),
             _FilterRow(
               icon: LucideIcons.listChecks,
               title: context.l10n.hide_done,

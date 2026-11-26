@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:tempo/core/database/local_store.dart';
+import 'package:tempo/core/extensions/date_extensions.dart';
 import 'package:tempo/features/habits/data/habit.dart';
 import 'package:tempo/features/habits/data/reminder.dart';
 import 'package:tempo/features/habits/data/substep.dart';
@@ -21,6 +22,11 @@ HabitsController _controller(WidgetTester tester) =>
 List<String> _names(WidgetTester tester) => [
   for (final habit in _controller(tester).habits) habit.name,
 ];
+
+/// Today's page only lists habits that are due today, so a schedule used in a
+/// widget test has to include the day the test runs on.
+List<int> _withToday(List<int> days) =>
+    ({...days, AppClock.today().weekday}.toList()..sort());
 
 Future<void> _duplicateFirstHabit(WidgetTester tester) async {
   await tester.longPress(find.byType(HabitCard).first);
@@ -76,7 +82,7 @@ Habit _scheduled() =>
       icon: 'run',
       description: 'Before breakfast',
       interval: HabitInterval.weekdays,
-      scheduleWeekdays: const [1, 3, 5],
+      scheduleWeekdays: _withToday(const [1, 3, 5]),
       reminders: const [
         Reminder(id: 'r1', hour: 7, minute: 0, days: [1, 3, 5]),
       ],
@@ -141,7 +147,7 @@ void main() {
         name: 'Gym',
         interval: HabitInterval.weekly,
         targetFrequency: 2,
-        weeklyDays: const [1, 5],
+        weeklyDays: _withToday(const [1, 5]),
       ),
     ]);
     await pumpScreen(tester, const HomePage());
@@ -152,7 +158,7 @@ void main() {
     final copy = _controller(tester).habits.last;
     expect(copy.interval, HabitInterval.weekly);
     expect(copy.targetFrequency, 2);
-    expect(copy.weeklyDays, const [1, 5]);
+    expect(copy.weeklyDays, _withToday(const [1, 5]));
   });
 
   testWidgets('the checklist comes along', (tester) async {
@@ -216,7 +222,7 @@ void main() {
         .toList();
     expect(stored.length, 1);
     expect(stored.single.completions, isEmpty);
-    expect(stored.single.scheduleWeekdays, const [1, 3, 5]);
+    expect(stored.single.scheduleWeekdays, _withToday(const [1, 3, 5]));
     expect(stored.single.reminders.length, 1);
   });
 }

@@ -73,12 +73,11 @@ void main() {
       expect(find.text('Add habit'), findsOneWidget);
     });
 
-    testWidgets('the collapse button is there to shrink the cards',
-        (tester) async {
+    testWidgets('the card size is no longer a toolbar button', (tester) async {
       await _seedThree(tester);
       await _pumpHome(tester);
 
-      expect(find.byIcon(LucideIcons.chevronsDownUp), findsOneWidget);
+      expect(find.byIcon(LucideIcons.chevronsDownUp), findsNothing);
       expect(find.byType(HabitHeatmap), findsNothing);
     });
 
@@ -92,7 +91,6 @@ void main() {
       );
 
       expect(find.byType(HabitHeatmap), findsNothing);
-      expect(find.byIcon(LucideIcons.chevronsUpDown), findsOneWidget);
 
       final cards = tester.widgetList<HabitCard>(find.byType(HabitCard));
       expect(tester.getSize(find.byType(HabitCard).first).height, lessThan(80));

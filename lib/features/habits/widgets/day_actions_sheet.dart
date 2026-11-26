@@ -8,7 +8,6 @@ import 'package:tempo/core/icons/habit_glyph.dart';
 import 'package:tempo/core/i18n/l10n.dart';
 import 'package:tempo/core/utils/responsive.dart';
 import 'package:tempo/core/widgets/number_keypad_dialog.dart';
-import 'package:tempo/core/widgets/sheet_action.dart';
 import 'package:tempo/core/widgets/sheet_type.dart';
 import 'package:tempo/features/habits/data/habit.dart';
 import 'package:tempo/features/habits/state/habits_controller.dart';
@@ -24,8 +23,6 @@ Future<void> showDayActionsSheet(
   required DateTime date,
 }) {
   final locale = Localizations.localeOf(context).toString();
-  final habits = context.read<HabitsController>();
-  final paused = habit.isPausedOn(date);
   final reachable = !date.atMidnight.isAfter(AppClock.today());
 
   return showModalBottomSheet<void>(
@@ -66,21 +63,6 @@ Future<void> showDayActionsSheet(
                 ),
               ),
               const SizedBox(height: 10),
-            ],
-            if (!habit.isRestDay(date) && reachable) ...[
-              SheetAction(
-                icon: LucideIcons.palmtree,
-                label: paused
-                    ? context.l10n.vacation_day_off
-                    : context.l10n.vacation_day_on,
-                accent: context.tokens.info,
-                highlighted: paused,
-                onTap: () {
-                  Navigator.of(sheet).pop();
-                  habits.toggleVacationDay(habit.id, date);
-                },
-              ),
-              const SizedBox(height: 6),
             ],
             const SizedBox(height: 14),
             SizedBox(

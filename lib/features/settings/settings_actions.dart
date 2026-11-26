@@ -11,6 +11,7 @@ import 'package:tempo/app/lock_design.dart';
 import 'package:tempo/app/pin_setup_page.dart';
 import 'package:tempo/app/theme/app_tokens.dart';
 import 'package:tempo/core/database/local_store.dart';
+import 'package:tempo/core/extensions/date_extensions.dart';
 import 'package:tempo/core/i18n/l10n.dart';
 import 'package:tempo/core/widgets/sheet_type.dart';
 import 'package:tempo/core/utils/app_dirs.dart';
@@ -50,6 +51,51 @@ class SettingsActions {
     habits.recount();
   }
 
+  /// Moves the day every habit's history begins, dropping the check-ins that
+  /// sit before it so plans and statistics agree with the new start.
+  static Future<void> setStartDate(BuildContext context, DateTime day) async {
+    final settings = context.read<SettingsController>();
+    final habits = context.read<HabitsController>();
+    final target = day.atMidnight;
+    if (target.isAtSameMomentAs(settings.startDate.atMidnight)) return;
+
+    final doomed = habits.habits
+        .expand((habit) => habit.completions.keys)
+        .where((key) => dayKeyEpoch(key) < target.epochDay)
+        .length;
+
+    if (doomed > 0) {
+      final ok = await showAppConfirmDialog(
+        context,
+        title: context.l10n.start_date_wipe_title,
+        message: context.l10n.start_date_wipe_body(doomed),
+        confirmLabel: context.l10n.start_date_wipe_confirm,
+      );
+      if (ok != true || !context.mounted) return;
+    }
+
+    await settings.setStartDate(target);
+    if (doomed > 0) await LocalStore.dropBefore(habits.habits, target);
+    await habits.reload();
+    await habits.rescheduleAllReminders();
+    if (!context.mounted) return;
+    doomed > 0
+        ? AppSnackbar.success(context, context.l10n.start_date_wiped(doomed))
+        : AppSnackbar.success(context, context.l10n.start_date_saved);
+  }
+
+  static Future<void> pickStartDate(BuildContext context) async {
+    final today = AppClock.today();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: context.read<SettingsController>().startDate,
+      firstDate: DateTime(today.year - 30),
+      lastDate: DateTime(today.year + 1, 12, 31),
+    );
+    if (picked == null || !context.mounted) return;
+    await setStartDate(context, picked);
+  }
+
   static Future<void> importBackup(BuildContext context) async {
     final controller = context.read<HabitsController>();
     final replace = await _askImportMode(context);
@@ -57,7 +103,8 @@ class SettingsActions {
     final error = await controller.importBackup(replace: replace);
     if (!context.mounted) return;
     if (error == null) {
-      if (replace) await context.read<SettingsController>().reloadFromStore();
+      await context.read<SettingsController>().reloadFromStore();
+      await controller.reload();
       if (!context.mounted) return;
       context.read<CategoriesController>().reload();
       AppSnackbar.success(context, context.l10n.habits_imported);

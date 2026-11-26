@@ -9,10 +9,10 @@ import 'package:tempo/features/habits/data/habit.dart';
 import 'package:tempo/features/habits/state/habits_controller.dart';
 import 'package:tempo/features/habits/widgets/minimal_form_fields.dart';
 
-String vacationSummary(BuildContext context, Habit habit) {
-  if (habit.isOnVacation) return context.l10n.paused;
+String restDaysSummary(BuildContext context, Habit habit) {
   final days = [...habit.restDays]
-    ..sort((a, b) => (a - Habit.weekStart + 7) % 7 - (b - Habit.weekStart + 7) % 7);
+    ..sort((a, b) =>
+        (a - Habit.weekStart + 7) % 7 - (b - Habit.weekStart + 7) % 7);
   if (days.isEmpty) return context.l10n.off;
   final labels = WeekdayLabels.shortMonFirst(
     Localizations.localeOf(context).languageCode,
@@ -20,17 +20,20 @@ String vacationSummary(BuildContext context, Habit habit) {
   return days.map((day) => labels[day - 1]).join(', ');
 }
 
-Future<void> showVacationSheet(BuildContext context, {required Habit habit}) {
+Future<void> showRestDaysSheet(
+  BuildContext context, {
+  required Habit habit,
+}) {
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
-    builder: (_) => _VacationSheet(habitId: habit.id),
+    builder: (_) => _RestDaysSheet(habitId: habit.id),
   );
 }
 
-class _VacationSheet extends StatelessWidget {
-  const _VacationSheet({required this.habitId});
+class _RestDaysSheet extends StatelessWidget {
+  const _RestDaysSheet({required this.habitId});
 
   final String habitId;
 
@@ -40,7 +43,6 @@ class _VacationSheet extends StatelessWidget {
     if (habit == null) return const SizedBox.shrink();
 
     final accent = context.tokens.info;
-    final on = habit.isOnVacation;
 
     return SafeArea(
       top: false,
@@ -52,40 +54,22 @@ class _VacationSheet extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(LucideIcons.palmtree, size: 22, color: accent),
+                Icon(LucideIcons.armchair, size: 22, color: accent),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
-                    context.l10n.vacation_mode,
+                    context.l10n.rest_days,
                     style: sheetTitleStyle(context, size: 18),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Switch(
-                  value: on,
-                  onChanged: (value) => _setVacation(context, habit, value),
                 ),
               ],
             ),
             const SizedBox(height: 6),
             Text(
-              on ? context.l10n.vacation_on_desc : context.l10n.vacation_off_desc,
+              context.l10n.rest_days_desc,
               style: sheetBodyStyle(context, size: 13),
             ),
-            const SizedBox(height: 22),
-            Text(
-              context.l10n.rest_days,
-              style: sheetHeadingStyle(
-                context,
-                color: null,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              context.l10n.rest_days_desc,
-              style: sheetBodyStyle(context, size: 12.5),
-            ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 18),
             CompactWeekdays(
               selected: habit.restDays,
               accent: accent,
@@ -97,9 +81,5 @@ class _VacationSheet extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  void _setVacation(BuildContext context, Habit habit, bool value) {
-    context.read<HabitsController>().setVacation(habit.id, value);
   }
 }

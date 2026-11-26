@@ -22,6 +22,8 @@
 ## Highlights
 
 - **Local-first.** No account, no ads, no telemetry. Everything is stored on the device.
+- **One starting point.** A single start date decides when plans and statistics begin for every habit.
+- **Everything in one place.** The Habits tab groups every habit by category; add, edit and archive from there.
 - **Habits that fit real life.** Daily, selected weekdays, *N* times per week or month, and every *X* days.
 - **Plan ahead.** Give habits a time of day, browse any day in the Plan timeline, and check upcoming days in advance.
 - **Clear feedback.** Streaks, weekly target rings, heatmaps, and week/month/year statistics with history.
@@ -31,13 +33,21 @@
 ### Habits
 
 - Handled three ways: **build** a habit, **avoid** a bad one, or track a **measured** habit with goals and units.
-- Flexible schedules, rest days, checklists, cover photos, reminders, and per-habit vacation mode.
+- Flexible schedules, rest days, checklists, cover photos, and reminders.
+- The **Habits** tab lists everything grouped by category, in the order you arrange your categories (long-press a category chip to reorder the groups). Adding, editing and archiving happens there.
 - Weekly and monthly targets show a circular progress ring (e.g. 3×/week turns into 33% after the first check-in).
 - Pre-complete future days from the Plan page when you know tomorrow will be busy.
 
+### Start date
+
+- One global start date decides when every habit's plans and statistics begin.
+- Setting it after existing check-ins asks for confirmation and then clears the check-ins before it.
+- Days before it show a short hint on Plan, and grey "Not started" cards on Today.
+
 ### Today & Plan
 
-- A focused Today page: today's tasks, progress, and one-tap check-in.
+- Today only lists the habits due that day, with a quiet "nothing planned" state instead of a blank screen.
+- The completed-this-week folds still behave as configured.
 - Plan is a day timeline with a week/month strip: schedule habits by time, jump to any date, and see everything that is due.
 
 ### Statistics
@@ -51,7 +61,7 @@
 - Automatic backups to a folder of your choice.
 - Optional folder-based sync between devices — no server involved.
 - Optional app lock with biometrics or a PIN.
-- English and Simplified Chinese, light/dark themes, accent colors, celebration effects, and a choice of launcher icons.
+- English and Simplified Chinese, light/dark themes, accent colors, compact cards, celebration effects, and a choice of launcher icons.
 
 ## Getting started
 
@@ -100,10 +110,10 @@ Without this file, the release build falls back to the debug signing key.
 
 ```text
 lib/
-  app/         App shell, navigation, theme, app lock
+  app/         App shell, five-tab navigation, theme, app lock
   core/        Shared extensions, widgets, utilities, routing
-  features/    Habits, statistics, settings
-  services/    Notifications, backup, sounds, app icon
+  features/    habits (today, plan, habits, details), statistics, settings, onboarding
+  services/    Notifications, backup, sync, sounds, app icon
   l10n/        ARB sources and generated localizations
 test/          Widget and logic tests
 android/       Android host project
@@ -124,7 +134,7 @@ When changing copy, update both language files.
 
 Tempo is derived from the open-source [Streak](https://github.com/InlitX/streak)
 project by InlitX and has been trimmed to an Android-only, classic-UI app
-(focus timer, notes/to-dos, home-screen widgets, gamification, and other
-platforms were removed).
+(focus timer, notes/to-dos, home-screen widgets, gamification, vacation mode,
+and other platforms were removed).
 
 Licensed under **GPL-3.0-only**. See [LICENSE](LICENSE).

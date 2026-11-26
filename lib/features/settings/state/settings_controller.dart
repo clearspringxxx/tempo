@@ -93,6 +93,8 @@ class SettingsController extends ChangeNotifier {
     _appLockDelay = LocalStore.setting('appLockDelay', 0);
     _dayCutoff = LocalStore.setting('dayCutoff', 0);
     AppClock.cutoffHour = _dayCutoff;
+    _startDate = _loadStartDate();
+    Habit.startFloor = _startDate;
     _autoBackup = LocalStore.setting('autoBackup', 0);
     _autoBackupAt = LocalStore.setting('autoBackupAt', '');
     _autoBackupFolder = LocalStore.setting('autoBackupFolder', '');
@@ -143,6 +145,7 @@ class SettingsController extends ChangeNotifier {
   late bool _appLock;
   late int _appLockDelay;
   late int _dayCutoff;
+  late DateTime _startDate;
   late int _autoBackup;
   late String _autoBackupAt;
   late String _autoBackupFolder;
@@ -330,6 +333,50 @@ class SettingsController extends ChangeNotifier {
   }
 
   int get dayCutoff => _dayCutoff;
+
+  DateTime get startDate => _startDate;
+
+  /// First run gets today, upgrades keep the oldest record so no history is
+  /// pushed behind the start date (and later wiped) by a default. Check-ins
+  /// that arrive from a backup or another device can only exist before the
+  /// floor when the floor was stored, so they pull it back too.
+  DateTime _loadStartDate() {
+    DateTime? stored;
+    final raw = LocalStore.setting('startDate', '');
+    if (raw.isNotEmpty) {
+      try {
+        stored = parseDayKey(raw);
+      } catch (_) {
+        // A broken value falls through to the computed default.
+      }
+    }
+
+    DateTime? earliest;
+    for (final habit in LocalStore.readHabits().values) {
+      DateTime? began = stored == null ? habit.createdAt.atMidnight : null;
+      for (final key in habit.completions.keys) {
+        final day = parseDayKey(key);
+        final current = began;
+        if (current == null || day.isBefore(current)) began = day;
+      }
+      if (began == null) continue;
+      if (earliest == null || began.isBefore(earliest)) earliest = began;
+    }
+
+    final floor = stored ?? earliest ?? AppClock.today();
+    final settled = earliest != null && earliest.isBefore(floor) ? earliest : floor;
+    if (raw != settled.dayKey) {
+      unawaited(LocalStore.writeSetting('startDate', settled.dayKey));
+    }
+    return settled;
+  }
+
+  Future<void> setStartDate(DateTime day) async {
+    _startDate = day.atMidnight;
+    Habit.startFloor = _startDate;
+    await LocalStore.writeSetting('startDate', _startDate.dayKey);
+    notifyListeners();
+  }
 
   Future<void> setDayCutoff(int hour) async {
     _dayCutoff = hour.clamp(0, 6);

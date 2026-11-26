@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:tempo/core/extensions/date_extensions.dart';
 import 'package:tempo/core/widgets/keep_built.dart';
-import 'package:tempo/app/theme/app_tokens.dart';
 import 'package:tempo/core/extensions/inset_extensions.dart';
 import 'package:tempo/core/widgets/pane_mark.dart';
 import 'package:tempo/core/widgets/stacked_corners.dart';
@@ -19,9 +17,7 @@ class ClassicHabitList extends StatelessWidget {
   const ClassicHabitList({
     super.key,
     required this.habits,
-    required this.reordering,
     required this.header,
-    required this.onReorder,
     required this.onOpen,
     required this.onToggleToday,
     required this.onLongPress,
@@ -34,14 +30,12 @@ class ClassicHabitList extends StatelessWidget {
   });
 
   final List<Habit> habits;
-  final bool reordering;
   final Set<String> leaving;
   final Widget header;
   final Widget? settledFold;
   final List<Habit> settled;
   final Widget? fold;
   final List<Habit> more;
-  final void Function(int oldIndex, int newIndex) onReorder;
   final ValueChanged<Habit> onOpen;
   final ValueChanged<Habit> onToggleToday;
   final ValueChanged<Habit> onLongPress;
@@ -58,33 +52,6 @@ class ClassicHabitList extends StatelessWidget {
       required bool extra,
       required bool allowSwipe,
     }) {
-      if (reordering) {
-        return ReorderableDelayedDragStartListener(
-          key: ValueKey(habit.id),
-          index: index,
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: HabitCard(
-                    habit: habit,
-                    onOpen: () {},
-                    onToggleToday: () {},
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: Icon(
-                    LucideIcons.gripVertical,
-                    color: context.tokens.muted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      }
       final compact = context.watch<SettingsController>().compactCards;
       final today = AppClock.today();
       final locked = habit.isPeriodCompleteOn(today);
@@ -132,38 +99,32 @@ class ClassicHabitList extends StatelessWidget {
       );
     }
 
-    return ReorderableListView.builder(
+    return ListView.builder(
       padding: context.pagePadding(
         16,
         8 + MediaQuery.paddingOf(context).top,
         16,
         104,
       ),
-      itemCount: habits.length +
+      itemCount: 1 +
+          habits.length +
           (settledFold == null ? 0 : 1 + settled.length) +
           (fold == null ? 0 : 1 + more.length),
-      buildDefaultDragHandles: false,
-      onReorder: (oldIndex, newIndex) {
-        onReorder(oldIndex, newIndex);
-      },
-      proxyDecorator: (child, index, animation) => Material(
-        color: Colors.transparent,
-        child: child,
-      ),
-      header: header,
       itemBuilder: (context, index) {
-        if (index < habits.length) {
+        if (index == 0) return header;
+        final at = index - 1;
+        if (at < habits.length) {
           return entry(
             context,
-            habits[index],
-            index: index,
-            slot: index,
+            habits[at],
+            index: at,
+            slot: at,
             groupLength: habits.length,
             extra: false,
             allowSwipe: true,
           );
         }
-        var tail = index - habits.length;
+        var tail = at - habits.length;
         if (settledFold != null) {
           if (tail == 0) {
             return KeyedSubtree(

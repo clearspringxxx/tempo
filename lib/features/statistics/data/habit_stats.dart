@@ -238,11 +238,13 @@ class HabitStats {
     final weigh = Habit.weighDifficulty;
     final weekStart = Habit.weekStart;
     final chances = Habit.secondChances;
+    final floor = Habit.startFloor;
     return Isolate.run(() {
       AppClock.cutoffHour = cutoff;
       Habit.weighDifficulty = weigh;
       Habit.weekStart = weekStart;
       Habit.secondChances = chances;
+      Habit.startFloor = floor;
       return compute(habits, year);
     });
   }

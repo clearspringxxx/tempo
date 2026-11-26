@@ -10,7 +10,6 @@ import 'package:tempo/features/habits/data/habit.dart';
 import 'package:tempo/features/habits/data/habit_links.dart';
 import 'package:tempo/features/habits/data/reminder.dart';
 import 'package:tempo/features/habits/data/substep.dart';
-import 'package:tempo/features/habits/data/vacation.dart';
 import 'package:tempo/services/backup_archive.dart';
 import 'package:tempo/services/backup_service.dart';
 import 'package:tempo/services/check_sound.dart';
@@ -81,6 +80,24 @@ class HabitsController extends ChangeNotifier {
     for (final habit in _habits.values) {
       if (habit.isArchived || habit.reminders.isEmpty) continue;
       await _notifications.scheduleFor(habit);
+    }
+  }
+
+  /// Rebuilds the alarm queue from scratch, e.g. after the start date moved
+  /// and days that used to be due are now off limits.
+  Future<void> rescheduleAllReminders() async {
+    try {
+      await _notifications.cancelAll();
+    } catch (e) {
+      debugPrint('Could not clear reminders: $e');
+    }
+    for (final habit in _habits.values) {
+      if (habit.isArchived || habit.reminders.isEmpty) continue;
+      try {
+        await _notifications.scheduleFor(habit);
+      } catch (e) {
+        debugPrint('Could not reschedule reminders for ${habit.id}: $e');
+      }
     }
   }
 
@@ -350,69 +367,10 @@ class HabitsController extends ChangeNotifier {
     );
   }
 
-  Future<void> setVacation(String id, bool on, {bool bulk = false}) async {
-    final habit = _habits[id];
-    if (habit == null) return;
-    final periods = [...habit.vacations];
-    if (on) {
-      if (!periods.any((p) => p.isOngoing)) {
-        periods.add(VacationPeriod(start: AppClock.now(), bulk: bulk));
-      }
-    } else {
-      final yesterday = AppClock.today().addDays(-1);
-      final next = <VacationPeriod>[];
-      for (final p in periods) {
-        if (!p.isOngoing) {
-          next.add(p);
-        } else if (!yesterday.isBefore(p.start)) {
-          next.add(p.copyWith(end: yesterday));
-        }
-      }
-      periods
-        ..clear()
-        ..addAll(next);
-    }
-    await update(habit.copyWith(vacations: periods));
-  }
-
   Future<void> setRestDays(String id, List<int> days) async {
     final habit = _habits[id];
     if (habit == null) return;
     await update(habit.copyWith(restDays: days));
-  }
-
-  Future<void> toggleVacationDay(String id, DateTime date) async {
-    final habit = _habits[id];
-    if (habit == null) return;
-    final day = date.atMidnight;
-    final previous = day.addDays(-1);
-    final next = day.addDays(1);
-
-    if (!habit.isPausedOn(day)) {
-      await update(
-        habit.copyWith(
-          vacations: [...habit.vacations, VacationPeriod(start: day, end: day)],
-        ),
-      );
-      return;
-    }
-
-    final periods = <VacationPeriod>[];
-    for (final period in habit.vacations) {
-      if (!period.contains(day)) {
-        periods.add(period);
-        continue;
-      }
-      if (period.start.isBefore(day)) {
-        periods.add(VacationPeriod(start: period.start, end: previous));
-      }
-      if (period.end == null) {
-        if (!next.isAfter(AppClock.today())) periods.add(VacationPeriod(start: next));
-      } else if (period.end!.isAfter(day)) {
-        periods.add(VacationPeriod(start: next, end: period.end));
-      }
-    }
-    await update(habit.copyWith(vacations: periods));
   }
 
   Future<void> _apply(
@@ -461,34 +419,6 @@ class HabitsController extends ChangeNotifier {
       if (habit.isArchived || habit.reminders.isEmpty) continue;
       if (habit.silencesRemindersOn(today)) _refreshReminders(habit.id);
     }
-  }
-
-  Future<void> reorder(List<Habit> visible, int oldIndex, int newIndex) async {
-    if (newIndex > oldIndex) newIndex -= 1;
-    final moved = [...visible];
-    moved.insert(newIndex, moved.removeAt(oldIndex));
-
-    final shown = {for (final habit in visible) habit.id};
-    final ordered = [...habits];
-    var next = 0;
-    for (var i = 0; i < ordered.length; i++) {
-      if (shown.contains(ordered[i].id)) ordered[i] = moved[next++];
-    }
-
-    final reordered = [
-      for (var i = 0; i < ordered.length; i++)
-        if (ordered[i].order != i) ordered[i].copyWith(order: i),
-    ];
-    for (final habit in reordered) {
-      _habits[habit.id] = habit;
-    }
-    notifyListeners();
-
-    await LocalStore.guardWrites(() async {
-      for (final habit in reordered) {
-        await LocalStore.writeHabit(habit);
-      }
-    });
   }
 
   Future<void> archive(String id) async {

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:tempo/app/theme/app_tokens.dart';
@@ -382,17 +383,6 @@ class _ClassicPreferencesPage extends StatelessWidget {
                   ),
                   settingsDivider(context),
                   SettingRow(
-                    icon: LucideIcons.calendarCheck,
-                    title: context.l10n.today_only,
-                    subtitle: context.l10n.today_only_sub,
-                    trailing: Segmented(
-                      options: [context.l10n.off, context.l10n.on],
-                      index: settings.todayOnly ? 1 : 0,
-                      onChanged: (i) => settings.setTodayOnly(i == 1),
-                    ),
-                  ),
-                  settingsDivider(context),
-                  SettingRow(
                     icon: LucideIcons.listChecks,
                     title: context.l10n.hide_done,
                     subtitle: context.l10n.hide_done_sub,
@@ -447,6 +437,17 @@ class _ClassicPreferencesPage extends StatelessWidget {
                   ),
                   settingsDivider(context),
                   SettingRow(
+                    icon: LucideIcons.chevronsDownUp,
+                    title: context.l10n.compact_cards,
+                    subtitle: context.l10n.compact_cards_sub,
+                    trailing: Segmented(
+                      options: [context.l10n.off, context.l10n.on],
+                      index: settings.compactCards ? 1 : 0,
+                      onChanged: (i) => settings.setCompactCards(i == 1),
+                    ),
+                  ),
+                  settingsDivider(context),
+                  SettingRow(
                     icon: LucideIcons.calendarRange,
                     title: context.l10n.heatmap_rolling,
                     subtitle: context.l10n.heatmap_rolling_sub,
@@ -467,6 +468,16 @@ class _ClassicPreferencesPage extends StatelessWidget {
             child: Card(
               child: Column(
                 children: [
+                  PickerRow(
+                    icon: LucideIcons.calendarDays,
+                    title: context.l10n.start_date,
+                    subtitle: context.l10n.start_date_desc,
+                    value: DateFormat.yMMMd(
+                      Localizations.localeOf(context).toString(),
+                    ).format(settings.startDate),
+                    onTap: () => SettingsActions.pickStartDate(context),
+                  ),
+                  settingsDivider(context),
                   SettingRow(
                     icon: LucideIcons.activity,
                     title: context.l10n.just_tracking_option,

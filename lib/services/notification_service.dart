@@ -261,7 +261,7 @@ class NotificationService {
 
   Future<void> scheduleFor(Habit habit) async {
     if (!_ready) await initialize();
-    if (habit.isOnVacation || habit.isArchived) {
+    if (habit.isArchived) {
       await cancelFor(habit.id);
       return;
     }
@@ -423,7 +423,15 @@ class NotificationService {
 
   tz.TZDateTime _firstMoment(Habit habit) {
     final now = tz.TZDateTime.now(tz.local);
-    if (!_quietToday(habit)) return now;
+    final start = habit.startedAt;
+    final startMoment = tz.TZDateTime(
+      tz.local,
+      start.year,
+      start.month,
+      start.day,
+    );
+    final from = startMoment.isAfter(now) ? startMoment : now;
+    if (!_quietToday(habit)) return from;
     final today = AppClock.today();
     final tomorrow = tz.TZDateTime(
       tz.local,
@@ -432,7 +440,8 @@ class NotificationService {
       today.day + 1,
       AppClock.cutoffHour,
     );
-    return tomorrow.isAfter(now) ? tomorrow : now;
+    final quiet = tomorrow.isAfter(now) ? tomorrow : now;
+    return quiet.isAfter(from) ? quiet : from;
   }
 
   Future<void> dismissShown(Habit habit) async {
